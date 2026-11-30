@@ -6,6 +6,29 @@ import { ChevronLeft, Plus, ExternalLink, Activity, Trash2, Move, Edit2, Clock, 
 import Modal from './Modal';
 import { useAuth } from '../context/AuthContext';
 
+const formatDateForInput = (val: unknown): string => {
+  if (!val) return '';
+  const str = String(val).trim();
+  const isoMatch = str.match(/^(\d{4}-\d{2}-\d{2})/);
+  if (isoMatch) return isoMatch[1];
+  const parsed = new Date(str);
+  if (isNaN(parsed.getTime())) return '';
+  return parsed.toISOString().split('T')[0];
+};
+
+const formatDateForDisplay = (val: unknown): string => {
+  if (!val) return '';
+  const str = String(val).trim();
+  const isoMatch = str.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (isoMatch) {
+    const [, year, month, day] = isoMatch;
+    return new Date(Number(year), Number(month) - 1, Number(day)).toLocaleDateString();
+  }
+  const parsed = new Date(str);
+  if (isNaN(parsed.getTime())) return str;
+  return parsed.toLocaleDateString();
+};
+
 const RackView: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const { isAdmin } = useAuth();
@@ -72,6 +95,7 @@ const RackView: React.FC = () => {
     management_link: '',
     owner: '',
     network_ports: '',
+    installation_date: '',
     custom_values: {}
   });
 
@@ -86,6 +110,7 @@ const RackView: React.FC = () => {
     management_link: '',
     owner: '',
     network_ports: '',
+    installation_date: '',
     custom_values: {}
   });
 
@@ -205,7 +230,8 @@ const RackView: React.FC = () => {
       management_link: device.management_link || '',
       owner: (device as any).owner || '',
       network_ports: (device as any).network_ports || '',
-      custom_values: device.custom_values || {}
+      installation_date: formatDateForInput(device.installation_date),
+      custom_values: { ...(device.custom_values || {}) }
     });
     setError(null);
     setIsEditModalOpen(true);
@@ -241,7 +267,11 @@ const RackView: React.FC = () => {
     e.preventDefault();
     setError(null);
     if (selectedDevice && isAdmin) {
-      updateDevice(selectedDevice.id, editDeviceData).then(() => {
+      const payload = {
+        ...editDeviceData,
+        installation_date: editDeviceData.installation_date || null,
+      };
+      updateDevice(selectedDevice.id, payload).then(() => {
         setIsEditModalOpen(false);
         fetchRack();
       }).catch(err => {
@@ -254,7 +284,12 @@ const RackView: React.FC = () => {
     e.preventDefault();
     setError(null);
     if (id && isAdmin) {
-      createDevice({ ...newDevice, rack_id: parseInt(id) }).then(() => {
+      const payload = {
+        ...newDevice,
+        installation_date: newDevice.installation_date || null,
+        rack_id: parseInt(id),
+      };
+      createDevice(payload).then(() => {
         setIsModalOpen(false);
         setNewDevice({
           name: '',
@@ -267,6 +302,7 @@ const RackView: React.FC = () => {
           management_link: '',
           owner: '',
           network_ports: '',
+          installation_date: '',
           custom_values: {}
         });
         fetchRack();
@@ -315,7 +351,7 @@ const RackView: React.FC = () => {
             return (
               <div key={field.id} className="col-span-1">
                 <span className="text-slate-400 block text-[10px] uppercase font-bold">{field.label}</span>
-                <span>{new Date(String(val)).toLocaleDateString()}</span>
+                <span>{formatDateForDisplay(val)}</span>
               </div>
             );
           }
@@ -389,11 +425,7 @@ const RackView: React.FC = () => {
 
           let displayVal = val;
           if (field.field_type === 'date' && val) {
-            try {
-              displayVal = new Date(val).toISOString().split('T')[0];
-            } catch (e) {
-              displayVal = val;
-            }
+            displayVal = formatDateForInput(val);
           }
 
           return (

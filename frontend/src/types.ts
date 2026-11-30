@@ -29,7 +29,7 @@ export interface Device {
   management_link?: string;
   network_ports?: string;
   owner?: string;
-  installation_date?: string;
+  installation_date?: string | null;
   custom_values?: Record<string, any>;
   status: 'Online' | 'Offline' | 'Unknown';
   last_checked?: string;

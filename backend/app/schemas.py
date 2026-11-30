@@ -1,6 +1,21 @@
 from typing import List, Optional
 from datetime import datetime
-from pydantic import BaseModel
+from pydantic import BaseModel, field_validator
+
+
+def _parse_installation_date(v):
+    if v is None:
+        return None
+    if isinstance(v, str):
+        v = v.strip()
+        if v == "":
+            return None
+        if len(v) == 10:
+            try:
+                return datetime.strptime(v, "%Y-%m-%d")
+            except ValueError:
+                pass
+    return v
 
 # Datacenter Schemas
 class DatacenterBase(BaseModel):
@@ -62,6 +77,11 @@ class DeviceBase(BaseModel):
     installation_date: Optional[datetime] = None
     custom_values: Optional[dict] = None
 
+    @field_validator("installation_date", mode="before")
+    @classmethod
+    def validate_installation_date(cls, v):
+        return _parse_installation_date(v)
+
 class DeviceCreate(DeviceBase):
     pass
 
@@ -86,6 +106,11 @@ class DeviceUpdate(BaseModel):
     installation_date: Optional[datetime] = None
     status: Optional[str] = None
     custom_values: Optional[dict] = None
+
+    @field_validator("installation_date", mode="before")
+    @classmethod
+    def validate_installation_date(cls, v):
+        return _parse_installation_date(v)
 
 # Device Field Schemas
 class DeviceFieldCreate(BaseModel):
