@@ -3,7 +3,7 @@ import { getUsers, createUser, resetPassword, deleteUser } from '../api';
 import { User, Shield, UserPlus, Key, Trash2, AlertCircle, CheckCircle, ChevronLeft } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import Modal from './Modal';
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from '../context/useAuth';
 
 interface UserData {
   id: number;
@@ -37,9 +37,21 @@ const UserManagement: React.FC = () => {
   };
 
   useEffect(() => {
-    if (isAdmin) {
-      fetchUsers();
-    }
+    if (!isAdmin) return;
+    let active = true;
+    getUsers()
+      .then((data) => {
+        if (active) setUsers(data);
+      })
+      .catch(() => {
+        if (active) setError("Failed to load users.");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, [isAdmin]);
 
   const handleAddUser = (e: React.FormEvent) => {

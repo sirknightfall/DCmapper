@@ -6,7 +6,8 @@ import RackView from './components/RackView';
 import Config from './components/Config';
 import UserManagement from './components/UserManagement';
 import Login from './components/Login';
-import { AuthProvider, useAuth } from './context/AuthContext';
+import { AuthProvider } from './context/AuthContext';
+import { useAuth } from './context/useAuth';
 
 const MainContent = () => {
   const { user, logout } = useAuth();
@@ -22,6 +23,7 @@ const MainContent = () => {
           <Link to="/" className="flex items-center gap-2 text-xl font-bold">
             <Layout size={24} />
             <span>DCmapper</span>
+            <span className="text-xs font-mono text-slate-400 font-normal">v2026.12.1</span>
           </Link>
           
           <nav className="flex items-center gap-6">

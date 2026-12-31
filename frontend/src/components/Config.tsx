@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react';
 import { getConfig, updateConfig, updateOwnPassword, getDeviceFields, createDeviceField, updateDeviceField, deleteDeviceField, getActivityLogs } from '../api';
 import { Settings, Save, AlertCircle, CheckCircle, Database, Lock, Users, Plus, Trash2, ClipboardList } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
-import type { DeviceField } from '../types';
+import { useAuth } from '../context/useAuth';
+import type { ActivityLog, DeviceField } from '../types';
 
 const Config: React.FC = () => {
   const { isAdmin } = useAuth();
@@ -30,7 +30,7 @@ const Config: React.FC = () => {
 
   // Tabs & Audit Logs
   const [activeTab, setActiveTab] = useState<'settings' | 'fields' | 'security' | 'logs'>('settings');
-  const [activityLogs, setActivityLogs] = useState<any[]>([]);
+  const [activityLogs, setActivityLogs] = useState<ActivityLog[]>([]);
 
   const fetchLogs = () => {
     getActivityLogs()
@@ -557,7 +557,7 @@ const Config: React.FC = () => {
           </div>
 
           <div className="divide-y divide-slate-100 max-h-[600px] overflow-y-auto pr-1">
-            {activityLogs.map((log: any) => (
+            {activityLogs.map((log: ActivityLog) => (
               <div key={log.id} className="p-4 hover:bg-slate-50 transition-colors flex justify-between items-start gap-4">
                 <div className="space-y-1 min-w-0">
                   <div className="flex items-center gap-2">

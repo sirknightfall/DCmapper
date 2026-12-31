@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { getDatacenters, createDatacenter, deleteDatacenter } from '../api';
-import type { Datacenter, DatacenterWithRacks } from '../types';
+import type { Datacenter, DatacenterWithRacks, Device } from '../types';
 import { MapPin, Info, Plus, Trash2 } from 'lucide-react';
 import Modal from './Modal';
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from '../context/useAuth';
 
 const Dashboard: React.FC = () => {
   const { isAdmin } = useAuth();
@@ -35,7 +35,21 @@ const Dashboard: React.FC = () => {
   };
 
   useEffect(() => {
-    fetchDatacenters();
+    let active = true;
+    getDatacenters()
+      .then((data) => {
+        if (active) setDatacenters(data);
+      })
+      .catch((err) => {
+        console.error("Failed to fetch datacenters:", err);
+        if (active) setError("Failed to connect to the backend server.");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const handleCreate = (e: React.FormEvent) => {
@@ -74,7 +88,7 @@ const Dashboard: React.FC = () => {
 
   if (loading && datacenters.length === 0) return <div className="text-center py-10">Loading locations...</div>;
 
-  const matchesDevice = (device: any, term: string) => {
+  const matchesDevice = (device: Device, term: string) => {
     if (device.name && device.name.toLowerCase().includes(term)) return true;
     if (device.description && device.description.toLowerCase().includes(term)) return true;
     if (device.vendor_model && device.vendor_model.toLowerCase().includes(term)) return true;
@@ -94,7 +108,7 @@ const Dashboard: React.FC = () => {
   const getMatchingDevices = (dc: DatacenterWithRacks) => {
     if (!searchTerm) return [];
     const term = searchTerm.toLowerCase();
-    const matches: any[] = [];
+    const matches: Device[] = [];
     if (dc.racks) {
       dc.racks.forEach(rack => {
         if (rack.devices) {

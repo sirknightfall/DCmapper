@@ -1,6 +1,10 @@
 # Dockerfile for FastAPI Backend
 FROM python:3.11-slim
 
+ARG APP_VERSION=2026.12.1
+ENV APP_VERSION=${APP_VERSION}
+LABEL org.opencontainers.image.version="${APP_VERSION}"
+
 # Install system dependencies for ping (iputils-ping)
 RUN apt-get update && apt-get install -y iputils-ping && rm -rf /var/lib/apt/lists/*
 

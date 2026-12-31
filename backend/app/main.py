@@ -27,8 +27,13 @@ from app.auth import (
 )
 
 MAX_IMPORT_FILE_BYTES = 1048576
+APP_VERSION = os.getenv("APP_VERSION", "2026.12.1")
 
-app = FastAPI(title="DCmapper API", root_path=os.getenv("ROOT_PATH", ""))
+app = FastAPI(title="DCmapper API", version=APP_VERSION, root_path=os.getenv("ROOT_PATH", ""))
+
+@app.get("/version")
+def get_version():
+    return {"version": APP_VERSION}
 
 app.add_middleware(
     CORSMiddleware,
