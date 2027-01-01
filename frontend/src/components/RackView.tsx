@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { getRack, createDevice, updateDevice, deleteDevice, getDatacenters, getRacks, getDeviceHistory, getDeviceFields, pingDevice } from '../api';
-import type { RackWithDevices, Device, Datacenter, Rack, StatusHistory, DeviceField } from '../types';
+import type { CustomFieldValue, Datacenter, Device, DeviceField, DeviceFormState, Rack, RackWithDevices, StatusHistory } from '../types';
 import { ChevronLeft, Plus, ExternalLink, Activity, Trash2, Move, Edit2, Clock, Terminal } from 'lucide-react';
 import Modal from './Modal';
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from '../context/useAuth';
 
 const formatDateForInput = (val: unknown): string => {
   if (!val) return '';
@@ -47,8 +47,8 @@ const RackView: React.FC = () => {
     if (device.ip_addresses && device.ip_addresses.toLowerCase().includes(term)) return true;
     if (device.management_ip && device.management_ip.toLowerCase().includes(term)) return true;
     if (device.management_link && device.management_link.toLowerCase().includes(term)) return true;
-    if ((device as any).network_ports && (device as any).network_ports.toLowerCase().includes(term)) return true;
-    if ((device as any).owner && (device as any).owner.toLowerCase().includes(term)) return true;
+    if (device.network_ports && device.network_ports.toLowerCase().includes(term)) return true;
+    if (device.owner && device.owner.toLowerCase().includes(term)) return true;
     
     if (device.custom_values && typeof device.custom_values === 'object') {
       return Object.values(device.custom_values).some(val => 
@@ -84,7 +84,7 @@ const RackView: React.FC = () => {
   
   const [deviceFields, setDeviceFields] = useState<DeviceField[]>([]);
 
-  const [newDevice, setNewDevice] = useState<any>({
+  const [newDevice, setNewDevice] = useState<DeviceFormState>({
     name: '',
     description: '',
     vendor_model: '',
@@ -99,7 +99,7 @@ const RackView: React.FC = () => {
     custom_values: {}
   });
 
-  const [editDeviceData, setEditDeviceData] = useState<any>({
+  const [editDeviceData, setEditDeviceData] = useState<DeviceFormState>({
     name: '',
     description: '',
     vendor_model: '',
@@ -150,10 +150,28 @@ const RackView: React.FC = () => {
   };
 
   useEffect(() => {
-    fetchRack();
+    let active = true;
+    if (id) {
+      getRack(parseInt(id))
+        .then((data) => {
+          if (active) setRack(data);
+        })
+        .catch((err) => {
+          console.error("Failed to fetch rack:", err);
+          if (active) setError("Failed to load rack inventory.");
+        })
+        .finally(() => {
+          if (active) setLoading(false);
+        });
+    }
     getDeviceFields()
-      .then(setDeviceFields)
-      .catch(err => console.error("Failed to load device fields:", err));
+      .then((fields) => {
+        if (active) setDeviceFields(fields);
+      })
+      .catch((err) => console.error("Failed to load device fields:", err));
+    return () => {
+      active = false;
+    };
   }, [id]);
 
   const clearModals = () => {
@@ -228,8 +246,8 @@ const RackView: React.FC = () => {
       ip_addresses: device.ip_addresses || '',
       management_ip: device.management_ip || '',
       management_link: device.management_link || '',
-      owner: (device as any).owner || '',
-      network_ports: (device as any).network_ports || '',
+      owner: device.owner || '',
+      network_ports: device.network_ports || '',
       installation_date: formatDateForInput(device.installation_date),
       custom_values: { ...(device.custom_values || {}) }
     });
@@ -368,22 +386,26 @@ const RackView: React.FC = () => {
     );
   };
 
-  const renderDynamicFields = (deviceState: any, setDeviceState: any) => {
+  const renderDynamicFields = (
+    deviceState: DeviceFormState,
+    setDeviceState: React.Dispatch<React.SetStateAction<DeviceFormState>>
+  ) => {
     const activeFields = deviceFields.filter(f => f.is_active);
     
-    const getFieldValue = (field: DeviceField) => {
-      if (!field.is_custom) {
-        return deviceState[field.name] ?? '';
-      } else {
-        return deviceState.custom_values?.[field.name] ?? '';
-      }
+    const getFieldValue = (field: DeviceField): string | number => {
+      const raw: unknown = !field.is_custom
+        ? deviceState[field.name]
+        : deviceState.custom_values?.[field.name];
+      if (raw === null || raw === undefined) return '';
+      if (typeof raw === 'number' || typeof raw === 'string') return raw;
+      return String(raw);
     };
 
-    const setFieldValue = (field: DeviceField, val: any) => {
+    const setFieldValue = (field: DeviceField, val: CustomFieldValue) => {
       if (!field.is_custom) {
-        setDeviceState((prev: any) => ({ ...prev, [field.name]: val }));
+        setDeviceState((prev) => ({ ...prev, [field.name]: val as string | number }));
       } else {
-        setDeviceState((prev: any) => ({
+        setDeviceState((prev) => ({
           ...prev,
           custom_values: {
             ...(prev.custom_values || {}),
@@ -441,7 +463,7 @@ const RackView: React.FC = () => {
                 className="w-full border rounded px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
                 value={displayVal}
                 onChange={e => {
-                  let value: any = e.target.value;
+                  let value: string | number = e.target.value;
                   if (field.field_type === 'number') {
                     value = value === '' ? '' : parseFloat(value);
                   }

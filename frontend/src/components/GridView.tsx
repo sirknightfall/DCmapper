@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { getDatacenter, createRack, updateRack, deleteRack, updateDatacenter, deleteDatacenter, downloadDatacenterExport, analyzeImport, commitImport } from '../api';
-import type { DatacenterWithRacks, Rack } from '../types';
+import type { DatacenterWithRacks, Device, ImportAnalysis, ImportDeviceCandidate, ImportRackCandidate, Rack, RackWithDevices } from '../types';
 import { ChevronLeft, Plus, Download, Settings, Trash2, Upload } from 'lucide-react';
 import Modal from './Modal';
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from '../context/useAuth';
 
 const MAX_IMPORT_FILE_BYTES = 1048576;
 
@@ -22,7 +22,7 @@ const GridView: React.FC = () => {
   const [isDcModalOpen, setIsDcModalOpen] = useState(false);
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
   const [importFile, setImportFile] = useState<File | null>(null);
-  const [importAnalysis, setImportAnalysis] = useState<any | null>(null);
+  const [importAnalysis, setImportAnalysis] = useState<ImportAnalysis | null>(null);
   const [importError, setImportError] = useState<string | null>(null);
   const [importSuccess, setImportSuccess] = useState(false);
   
@@ -108,7 +108,30 @@ const GridView: React.FC = () => {
   };
 
   useEffect(() => {
-    fetchDC();
+    if (!id) return;
+    let active = true;
+    getDatacenter(parseInt(id))
+      .then((data) => {
+        if (!active) return;
+        setDc(data);
+        setDcData({
+          name: data.name,
+          address: data.address,
+          description: data.description || '',
+          width: data.width,
+          height: data.height
+        });
+      })
+      .catch((err) => {
+        console.error("Failed to fetch datacenter:", err);
+        if (active) setError("Failed to load floor plan.");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, [id]);
 
   const handleCreate = (e: React.FormEvent) => {
@@ -209,7 +232,7 @@ const GridView: React.FC = () => {
     }
   };
 
-  const matchesSearch = (rack: any) => {
+  const matchesSearch = (rack: RackWithDevices) => {
     if (!searchTerm) return false;
     const term = searchTerm.toLowerCase();
     
@@ -218,7 +241,7 @@ const GridView: React.FC = () => {
     
     // Match any device attribute
     if (rack.devices && Array.isArray(rack.devices)) {
-      return rack.devices.some((device: any) => {
+      return rack.devices.some((device: Device) => {
         if (device.name && device.name.toLowerCase().includes(term)) return true;
         if (device.description && device.description.toLowerCase().includes(term)) return true;
         if (device.vendor_model && device.vendor_model.toLowerCase().includes(term)) return true;
@@ -704,7 +727,7 @@ const GridView: React.FC = () => {
                     <div className="border border-slate-100 bg-slate-50/50 p-3 rounded-lg">
                       <span className="text-xs uppercase font-bold tracking-wider text-slate-500 block mb-2">Racks ({importAnalysis.racks.length})</span>
                       <div className="max-h-36 overflow-y-auto space-y-1">
-                        {importAnalysis.racks.map((r: any, i: number) => (
+                        {importAnalysis.racks.map((r: ImportRackCandidate, i: number) => (
                           <div key={i} className="flex justify-between items-center text-[11px] bg-white border border-slate-100 px-2 py-1 rounded">
                             <span className="font-semibold text-slate-700">{r.name}</span>
                             <span className="text-slate-500">Coord: ({r.x_coord},{r.y_coord}) | {r.height_u}U</span>
@@ -719,7 +742,7 @@ const GridView: React.FC = () => {
                     <div className="border border-slate-100 bg-slate-50/50 p-3 rounded-lg">
                       <span className="text-xs uppercase font-bold tracking-wider text-slate-500 block mb-2">Devices ({importAnalysis.devices.length})</span>
                       <div className="max-h-36 overflow-y-auto space-y-1">
-                        {importAnalysis.devices.map((d: any, i: number) => (
+                        {importAnalysis.devices.map((d: ImportDeviceCandidate, i: number) => (
                           <div key={i} className="flex justify-between items-center text-[11px] bg-white border border-slate-100 px-2 py-1 rounded">
                             <span className="font-semibold text-slate-700 truncate max-w-[120px]">{d.name}</span>
                             <span className="text-slate-500 shrink-0">{d.rack_name} | U{d.start_u} ({d.u_height}U)</span>

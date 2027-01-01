@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { useAuth } from '../context/AuthContext';
+import axios from 'axios';
+import { useAuth } from '../context/useAuth';
 import { login as loginApi, getMe } from '../api';
 import { Layout, Lock, User, AlertCircle } from 'lucide-react';
 
@@ -26,9 +27,10 @@ const Login: React.FC = () => {
       
       const userData = await getMe();
       login(tokenData.access_token, userData);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("Login failed:", err);
-      setError(err.response?.data?.detail || "Login failed. Please check your credentials.");
+      const detail = axios.isAxiosError<{ detail?: string }>(err) ? err.response?.data?.detail : undefined;
+      setError(detail || "Login failed. Please check your credentials.");
     } finally {
       setIsSubmitting(false);
     }
